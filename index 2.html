@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poisson Manhattan Process Under ReLU Warping</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['\\[', '\\]']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    :root {
+      --bg: #090b10;
+      --panel: rgba(255,255,255,0.075);
+      --panel-strong: rgba(255,255,255,0.11);
+      --text: #eef2ff;
+      --muted: #aab2c8;
+      --faint: #6f7892;
+      --accent: #9fb7ff;
+      --accent2: #ffc985;
+      --border: rgba(255,255,255,0.16);
+      --shadow: 0 22px 70px rgba(0,0,0,0.45);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(95, 125, 255, 0.26), transparent 34rem),
+        radial-gradient(circle at 86% 12%, rgba(255, 201, 133, 0.20), transparent 32rem),
+        radial-gradient(circle at 50% 110%, rgba(106, 255, 204, 0.12), transparent 42rem),
+        var(--bg);
+      color: var(--text);
+    }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.07;
+      background-image:
+        linear-gradient(rgba(255,255,255,.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.25) 1px, transparent 1px);
+      background-size: 46px 46px;
+      mask-image: linear-gradient(to bottom, black, transparent 75%);
+    }
+
+    header {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 54px 22px 22px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(18px);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent2);
+      box-shadow: 0 0 20px var(--accent2);
+    }
+
+    h1 {
+      margin: 26px 0 16px;
+      max-width: 1040px;
+      font-size: clamp(42px, 7vw, 88px);
+      line-height: 0.93;
+      letter-spacing: -0.07em;
+      font-weight: 760;
+    }
+
+    .gradient-text {
+      background: linear-gradient(100deg, #ffffff 0%, #b9c8ff 45%, #ffd9a5 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      max-width: 860px;
+      font-size: clamp(17px, 2.2vw, 22px);
+      line-height: 1.55;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 30px;
+    }
+
+    button, .ghost-button {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      background: rgba(255,255,255,0.10);
+      padding: 12px 18px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    button:hover, .ghost-button:hover {
+      transform: translateY(-1px);
+      background: rgba(255,255,255,0.16);
+      border-color: rgba(255,255,255,0.28);
+    }
+
+    .primary {
+      background: linear-gradient(135deg, rgba(159,183,255,0.95), rgba(255,201,133,0.92));
+      color: #10131c;
+      border: none;
+      font-weight: 720;
+    }
+
+    .primary:hover, .primary:focus, .primary:active {
+      background: linear-gradient(135deg, rgba(159,183,255,0.95), rgba(255,201,133,0.92));
+      color: #10131c;
+      outline: 2px solid rgba(255,255,255,0.42);
+      outline-offset: 2px;
+      filter: none;
+      opacity: 1;
+    }
+
+    .bright-secondary {
+      background: linear-gradient(135deg, rgba(108,255,204,0.95), rgba(159,183,255,0.95));
+      color: #081018;
+      border: none;
+      font-weight: 720;
+      box-shadow: 0 10px 28px rgba(108,255,204,0.16);
+    }
+
+    .bright-secondary:hover {
+      background: linear-gradient(135deg, rgba(137,255,218,1), rgba(185,200,255,1));
+    }
+
+    .bright-secondary:hover, .bright-secondary:focus, .bright-secondary:active {
+      background: linear-gradient(135deg, rgba(108,255,204,0.95), rgba(159,183,255,0.95));
+      color: #081018;
+      outline: 2px solid rgba(255,255,255,0.42);
+      outline-offset: 2px;
+      filter: none;
+      opacity: 1;
+    }
+
+    .just-clicked {
+      animation: buttonFlash 220ms ease-out;
+    }
+
+    @keyframes buttonFlash {
+      0% { transform: translateY(0) scale(0.98); filter: brightness(1.12); }
+      100% { transform: translateY(0) scale(1); filter: brightness(1); }
+    }
+
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 22px 72px;
+    }
+
+    .glass {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.105), rgba(255,255,255,0.055));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px);
+    }
+
+    .lab {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .controls {
+      padding: 22px;
+      position: sticky;
+      top: 18px;
+      align-self: start;
+    }
+
+    .controls h2, .panel-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      letter-spacing: -0.025em;
+    }
+
+    .hint {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .group {
+      border-top: 1px solid var(--border);
+      padding-top: 17px;
+      margin-top: 17px;
+    }
+
+    label {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      margin: 13px 0 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    label strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .matrix label {
+      margin: 0;
+      display: block;
+    }
+
+    .matrix input, .seed-input {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.18);
+      color: var(--text);
+      padding: 10px 11px;
+      font: inherit;
+      outline: none;
+    }
+
+    .matrix input:focus, .seed-input:focus {
+      border-color: rgba(159,183,255,.7);
+      box-shadow: 0 0 0 3px rgba(159,183,255,0.12);
+    }
+
+    .small {
+      font-size: 12px;
+      color: var(--faint);
+      line-height: 1.42;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .toggle-row input {
+      transform: scale(1.1);
+      accent-color: var(--accent2);
+    }
+
+    .stage {
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    .canvases {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .canvas-card {
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.20);
+      overflow: hidden;
+      position: relative;
+      min-height: 410px;
+    }
+
+    .canvas-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 16px 16px 0;
+    }
+
+    .canvas-head h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .canvas-head p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .pill {
+      flex: 0 0 auto;
+      font-size: 12px;
+      color: var(--accent2);
+      border: 1px solid rgba(255,201,133,0.35);
+      border-radius: 999px;
+      padding: 6px 9px;
+      background: rgba(255,201,133,0.08);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 370px;
+      margin-top: 8px;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      padding: 14px;
+      background: rgba(255,255,255,0.065);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
+    .stat .num {
+      font-size: 24px;
+      letter-spacing: -0.04em;
+      font-weight: 750;
+    }
+
+    .stat .caption {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .explain {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .card {
+      padding: 24px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 26px;
+      letter-spacing: -0.04em;
+    }
+
+    .card p, .card li {
+      color: var(--muted);
+      line-height: 1.62;
+      font-size: 15px;
+    }
+
+    .card ul {
+      padding-left: 18px;
+      margin-bottom: 0;
+    }
+
+    code, .formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #d9e2ff;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    code {
+      padding: 2px 6px;
+    }
+
+    .formula {
+      padding: 14px;
+      overflow-x: auto;
+      white-space: nowrap;
+      margin: 14px 0;
+    }
+
+    footer {
+      color: var(--faint);
+      text-align: center;
+      padding: 28px 22px 50px;
+      font-size: 13px;
+    }
+
+
+
+    .intro {
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+
+    .intro h2 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      letter-spacing: -0.04em;
+    }
+
+    .intro p {
+      margin: 0;
+      max-width: 1000px;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    .quick-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .quick-actions h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+
+    .quick-actions p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reader-guide {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .card h3 {
+      margin: 22px 0 8px;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+
+    .line-key {
+      display: grid;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .key-item {
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.055);
+    }
+
+    .key-item p { margin: 0; }
+
+    .sample-line {
+      height: 0;
+      border-top: 4px dotted rgba(255,255,255,.75);
+      width: 66px;
+    }
+
+    .sample-line.yellow {
+      border-top: 4px dashed rgba(255,201,133,.95);
+    }
+
+    @media (max-width: 1040px) {
+      .lab, .explain, .reader-guide {
+        grid-template-columns: 1fr;
+      }
+      .controls {
+        position: relative;
+        top: auto;
+      }
+    }
+
+    @media (max-width: 760px) {
+      header {
+        padding-top: 34px;
+      }
+      .canvases, .legend {
+        grid-template-columns: 1fr;
+      }
+      canvas {
+        height: 330px;
+      }
+      .canvas-card {
+        min-height: 370px;
+      }
+    }
+  
+    /* Final override: keep bright buttons bright after touch/click, especially on iOS. */
+    button.primary,
+    button.primary:hover,
+    button.primary:focus,
+    button.primary:active {
+      background: linear-gradient(135deg, rgba(159,183,255,0.95), rgba(255,201,133,0.92)) !important;
+      color: #10131c !important;
+      border: none !important;
+      filter: none !important;
+      opacity: 1 !important;
+    }
+
+    button.bright-secondary,
+    button.bright-secondary:hover,
+    button.bright-secondary:focus,
+    button.bright-secondary:active {
+      background: linear-gradient(135deg, rgba(108,255,204,0.95), rgba(159,183,255,0.95)) !important;
+      color: #081018 !important;
+      border: none !important;
+      filter: none !important;
+      opacity: 1 !important;
+    }
+
+    button.primary:focus:not(:focus-visible),
+    button.bright-secondary:focus:not(:focus-visible) {
+      outline: none !important;
+    }
+
+    @media (hover: none) {
+      button:hover {
+        transform: none !important;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="noise"></div>
+
+  <header>
+    <div class="eyebrow"><span class="dot"></span> Stochastic geometry · Poisson Manhattan process · ReLU warp</div>
+    <h1><span class="gradient-text">Poisson Manhattan tessellations before and after a ReLU map.</span></h1>
+    <p class="subtitle">
+      This interactive visualization samples axis-aligned Poisson cuts in before map, then pulls the partition back through
+      \(g(x)=\operatorname{ReLU}(Ax-b)\). The left panel is the original Manhattan process; the right panel shows how the same random cuts look after the nonlinear one-layer ReLU transformation.
+    </p>
+  </header>
+
+  <main id="lab">
+    <section class="intro glass">
+      <h2>What this website does</h2>
+      <p>
+        This website compares two pictures in \(\mathbb{R}^2\). The left panel is the original Poisson Manhattan tessellation before applying the ReLU map. The right panel shows the transformed version: each point \(x\in\mathbb{R}^2\) is sent through \(g(x)=\operatorname{ReLU}(Ax-b)\), and the point is colored by the cell where its transformed value lands. The goal is to show how the ordinary grid-like Manhattan process becomes warped, compressed, and piecewise-linear after the ReLU transformation.
+      </p>
+    </section>
+
+    <section class="lab">
+      <aside class="controls glass">
+        <h2>Controls</h2>
+        <p class="hint">
+          Change the intensity, random seed, viewing radius, and the parameters of the ReLU map.
+        </p>
+
+        <div class="group">
+          <label><strong>Lifetime / intensity \(\lambda\)</strong><span id="lambdaVal">1.60</span></label>
+          <input id="lambda" type="range" min="0.25" max="6" step="0.05" value="1.6" />
+
+          <label><strong>Random seed</strong><span id="seedVal">42</span></label>
+          <input id="seed" class="seed-input" type="number" value="42" min="1" max="999999" />
+
+          <label><strong>Domain radius \(R\)</strong><span id="radiusVal">3.0</span></label>
+          <input id="radius" type="range" min="1.5" max="5" step="0.1" value="3" />
+
+          <label><strong>Before graph zoom / feature scale</strong><span id="featureScaleVal">1.00×</span></label>
+          <input id="featureScale" type="range" min="0.65" max="2.5" step="0.05" value="1.00" />
+
+          <div class="toggle-row">
+            <span class="small">Show coordinate grid on transformed panel</span>
+            <input id="showGrid" type="checkbox" checked />
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>ReLU map</h2>
+          <p class="small">
+            \(g(x)=\operatorname{ReLU}(Ax-b)\), with \(A\in\mathbb{R}^{2\times2}\), \(b\in\mathbb{R}^2\), and \(x\in[-R,R]^2\).
+          </p>
+          <div class="matrix">
+            <label><span class="small">A<sub>11</sub></span><input id="a11" type="number" step="0.05" value="1.10" /></label>
+            <label><span class="small">A<sub>12</sub></span><input id="a12" type="number" step="0.05" value="-0.55" /></label>
+            <label><span class="small">A<sub>21</sub></span><input id="a21" type="number" step="0.05" value="0.40" /></label>
+            <label><span class="small">A<sub>22</sub></span><input id="a22" type="number" step="0.05" value="1.25" /></label>
+            <label><span class="small">b<sub>1</sub></span><input id="b1" type="number" step="0.05" value="0.30" /></label>
+            <label><span class="small">b<sub>2</sub></span><input id="b2" type="number" step="0.05" value="-0.15" /></label>
+          </div>
+
+        <div class="group">
+          <h2>Random parameter filter</h2>
+          <p class="small">
+            These settings control the random variables used by <strong>Random Gaussian A,b</strong>. The filter keeps generated ReLU boundaries inside the visible window so the graph does not collapse or get cut off.
+          </p>
+
+          <label><strong>Std. dev. of A entries</strong><span id="aStdVal">1.00</span></label>
+          <input id="aStd" type="range" min="0.35" max="1.8" step="0.05" value="1.00" />
+
+          <label><strong>Bias scale for b</strong><span id="bScaleVal">0.30</span></label>
+          <input id="bScale" type="range" min="0.05" max="0.75" step="0.05" value="0.30" />
+
+          <label><strong>Min active area</strong><span id="minActiveVal">8%</span></label>
+          <input id="minActive" type="range" min="0.03" max="0.30" step="0.01" value="0.08" />
+
+          <label><strong>Max active area</strong><span id="maxActiveVal">70%</span></label>
+          <input id="maxActive" type="range" min="0.35" max="0.90" step="0.01" value="0.70" />
+        </div>
+        </div>
+
+        <div class="group">
+          <button class="primary" id="randomize">Random Gaussian A,b</button>
+          <button class="bright-secondary" id="resample">Resample Poisson cuts</button>
+          <p class="small">
+            Random Gaussian initialization follows the usual neural-network style initialization. The cuts are resampled independently from the current seed and \(\lambda\).
+          </p>
+        </div>
+      </aside>
+
+      <section class="stage glass">
+        <div class="quick-actions">
+          <div>
+            <h2>Interactive visualization</h2>
+            <p>Use these two main buttons to quickly change either the ReLU map or the random cuts.</p>
+          </div>
+          <div class="button-row">
+            
+            
+          </div>
+        </div>
+
+        <div class="canvases">
+          <div class="canvas-card">
+            <div class="canvas-head">
+              <div>
+                <h3>Before: original Poisson Manhattan process</h3>
+                <p>Axis-aligned Poisson cuts in the original plane \(\mathbb{R}^2\).</p>
+              </div>
+              <span class="pill">before ReLU</span>
+            </div>
+            <canvas id="beforeCanvas"></canvas>
+          </div>
+
+          <div class="canvas-card">
+            <div class="canvas-head">
+              <div>
+                <h3>After: ReLU-warped tessellation</h3>
+                <p>The same cuts viewed after applying \(g(x)=\operatorname{ReLU}(Ax-b)\).</p>
+              </div>
+              <span class="pill">after ReLU</span>
+            </div>
+            <canvas id="afterCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div class="stat"><div class="num" id="cutCount">0</div><div class="caption">total Poisson cuts</div></div>
+          <div class="stat"><div class="num" id="cellCount">0</div><div class="caption">Manhattan cells shown</div></div>
+          <div class="stat"><div class="num" id="activeFrac">0%</div><div class="caption">both ReLU coordinates active</div></div>
+          <div class="stat"><div class="num" id="inactiveFrac">0%</div><div class="caption">at least one coordinate clipped to 0</div></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="reader-guide">
+      <div class="card glass">
+        <h2>How to read the graphs</h2>
+        <p><strong>Before graph:</strong> this is the original Poisson Manhattan process. Random vertical and horizontal cuts divide before map into rectangular cells.</p>
+        <p><strong>After graph:</strong> each input point \(x\) is transformed into \(g(x)\). Then the website checks which original Manhattan cell contains \(g(x)\). The color shown at \(x\) is the cell label of \(g(x)\).</p>
+        <p>Colors are labels, not heat values. Same color means same cell; different color means different cell.</p>
+
+        <h3>Line meanings</h3>
+        <div class="line-key">
+          <div class="key-item">
+            <div class="sample-line"></div>
+            <p><strong>White dotted lines:</strong> warped Poisson cell boundaries. They show where the transformed point \(g(x)\) crosses one of the original Poisson cuts.</p>
+          </div>
+          <div class="key-item">
+            <div class="sample-line yellow"></div>
+            <p><strong>Yellow dashed lines:</strong> ReLU activation boundaries. They show where \((Ax-b)_1=0\) or \((Ax-b)_2=0\), so the ReLU switches between clipping and not clipping.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card glass">
+        <h2>What each control does</h2>
+        <ul>
+          <li><strong>\(\lambda\):</strong> the lifetime/intensity. Larger \(\lambda\) creates more Poisson cuts and smaller cells.</li>
+          <li><strong>Random seed:</strong> controls the random sample. Same seed gives the same cuts; changing it gives a new sample.</li>
+          <li><strong>Domain radius \(R\):</strong> the transformed panel shows \(x\in[-R,R]^2\). Larger \(R\) zooms out.</li>
+          <li><strong>Coordinate grid:</strong> turns the gray \(x\)-space grid on or off in the transformed panel.</li>
+          <li><strong>\(A,b\):</strong> the matrix and bias in \(g(x)=\operatorname{ReLU}(Ax-b)\). Changing them changes the warp.</li>
+          <li><strong>Random Gaussian A,b:</strong> samples a new random ReLU map.</li>
+          <li><strong>Resample Poisson cuts:</strong> keeps \(A,b\) fixed but draws a new random Manhattan tessellation.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card glass" style="margin-top:18px">
+      <h2>What the result data is saying</h2>
+      <ul>
+        <li><strong>Total Poisson cuts:</strong> the total number of sampled vertical and horizontal cuts in the original \(\mathbb{R}^2\) tessellation.</li>
+        <li><strong>Manhattan cells shown:</strong> if there are \(m\) vertical cuts and \(n\) horizontal cuts, then the number of rectangular cells is \((m+1)(n+1)\).</li>
+        <li><strong>Both ReLU coordinates active:</strong> the percentage of the displayed input region where \((Ax-b)_1&gt;0\) and \((Ax-b)_2&gt;0\). In this region, ReLU does not clip either coordinate.</li>
+        <li><strong>At least one coordinate clipped to 0:</strong> the percentage of the displayed input region where one or both coordinates of \(Ax-b\) are nonpositive, so ReLU sends that coordinate to \(0\).</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    Self-contained HTML/Canvas visualization. Math rendering uses MathJax when deployed online.
+  </footer>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const state = {
+      cutsX: [],
+      cutsY: [],
+      colors: new Map(),
+      gaussianClickCount: 0,
+      lastActiveCentroid: null,
+      activeTargetIndex: -1
+    };
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    function normal(rng) {
+      let u = 0, v = 0;
+      while (u === 0) u = rng();
+      while (v === 0) v = rng();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function freshRandomSeed() {
+      if (window.crypto && crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        crypto.getRandomValues(arr);
+        return arr[0] >>> 0;
+      }
+      return ((Date.now() * 1103515245 + Math.floor(Math.random() * 0xffffffff)) >>> 0);
+    }
+
+    function activeCentroidFor(A, b, R) {
+      let count = 0;
+      let total = 0;
+      let sx = 0;
+      let sy = 0;
+      const N = 34;
+      for (let i = 0; i <= N; i++) {
+        const x = -R + (2 * R * i) / N;
+        for (let j = 0; j <= N; j++) {
+          const y = -R + (2 * R * j) / N;
+          const z1 = A[0][0] * x + A[0][1] * y - b[0];
+          const z2 = A[1][0] * x + A[1][1] * y - b[1];
+          total++;
+          if (z1 > 0 && z2 > 0) {
+            count++;
+            sx += x;
+            sy += y;
+          }
+        }
+      }
+      if (count === 0) return {frac: 0, cx: 0, cy: 0};
+      return {frac: count / total, cx: sx / count, cy: sy / count};
+    }
+
+    function poisson(mean, rng) {
+      if (mean <= 0) return 0;
+      if (mean < 30) {
+        const L = Math.exp(-mean);
+        let k = 0, p = 1;
+        do {
+          k++;
+          p *= rng();
+        } while (p > L);
+        return k - 1;
+      }
+      return Math.max(0, Math.round(mean + Math.sqrt(mean) * normal(rng)));
+    }
+
+    function getParams() {
+      const minActive = parseFloat($("minActive").value);
+      const maxActive = parseFloat($("maxActive").value);
+      return {
+        lambda: parseFloat($("lambda").value),
+        seed: parseInt($("seed").value || "1", 10),
+        radius: parseFloat($("radius").value),
+        featureScale: parseFloat($("featureScale").value),
+        aStd: parseFloat($("aStd").value),
+        bScale: parseFloat($("bScale").value),
+        minActive: Math.min(minActive, maxActive - 0.03),
+        maxActive: Math.max(maxActive, minActive + 0.03),
+        showGrid: $("showGrid").checked,
+        A: [
+          [parseFloat($("a11").value), parseFloat($("a12").value)],
+          [parseFloat($("a21").value), parseFloat($("a22").value)]
+        ],
+        b: [parseFloat($("b1").value), parseFloat($("b2").value)]
+      };
+    }
+
+    function reluMap(x, y, A, b) {
+      const z1 = A[0][0] * x + A[0][1] * y - b[0];
+      const z2 = A[1][0] * x + A[1][1] * y - b[1];
+      return [Math.max(0, z1), Math.max(0, z2), z1 > 0, z2 > 0];
+    }
+
+    function sampleCuts() {
+      const p = getParams();
+      const rng = mulberry32((p.seed * 2654435761) >>> 0);
+      const yMax = estimateYMax(p);
+      const mean = p.lambda * yMax;
+      const nx = poisson(mean, rng);
+      const ny = poisson(mean, rng);
+
+      state.cutsX = [];
+      state.cutsY = [];
+      for (let i = 0; i < nx; i++) state.cutsX.push(rng() * yMax);
+      for (let j = 0; j < ny; j++) state.cutsY.push(rng() * yMax);
+      state.cutsX.sort((a, b) => a - b);
+      state.cutsY.sort((a, b) => a - b);
+      state.colors.clear();
+      drawAll();
+    }
+
+    function estimateYMax(p) {
+      const R = p.radius;
+      let maxVal = 1;
+      const pts = [[-R,-R],[-R,R],[R,-R],[R,R],[0,0],[-R,0],[R,0],[0,-R],[0,R]];
+      for (const [x,y] of pts) {
+        const g = reluMap(x, y, p.A, p.b);
+        maxVal = Math.max(maxVal, g[0], g[1]);
+      }
+      const base = Math.max(2, maxVal * 1.08 + 0.3);
+      return base * (p.featureScale || 1);
+    }
+
+    function prepareCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function niceColor(ix, iy) {
+      const key = ix + "," + iy;
+      if (state.colors.has(key)) return state.colors.get(key);
+      const hue = (ix * 47 + iy * 83 + 220) % 360;
+      const sat = 58 + ((ix + iy) % 5) * 5;
+      const light = 42 + ((ix * 3 + iy * 5) % 7) * 3;
+      const col = `hsl(${hue} ${sat}% ${light}% / 0.62)`;
+      state.colors.set(key, col);
+      return col;
+    }
+
+    function intervalIndex(v, cuts) {
+      let lo = 0, hi = cuts.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (v > cuts[mid]) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    }
+
+    function formatTick(v) {
+      if (Math.abs(v) < 1e-8) return "0";
+      if (Math.abs(v - Math.round(v)) < 1e-8) return String(Math.round(v));
+      return v.toFixed(1);
+    }
+
+    function drawAxes(ctx, w, h, minX, maxX, minY, maxY, options={}) {
+      const sx = (x) => (x - minX) / (maxX - minX) * w;
+      const sy = (y) => h - (y - minY) / (maxY - minY) * h;
+      const faint = options.faint || false;
+      const xLabel = options.xLabel || "x₁";
+      const yLabel = options.yLabel || "x₂";
+
+      ctx.save();
+      ctx.strokeStyle = faint ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.16)";
+      ctx.lineWidth = 1;
+
+      const step = niceStep((maxX-minX)/7);
+      ctx.font = "11px ui-sans-serif, system-ui";
+      ctx.fillStyle = "rgba(255,255,255,.60)";
+
+      for (let x = Math.ceil(minX/step)*step; x <= maxX + 1e-8; x += step) {
+        const px = sx(x);
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+        if (px > 18 && px < w - 28) ctx.fillText(formatTick(x), px + 3, h - 8);
+      }
+      for (let y = Math.ceil(minY/step)*step; y <= maxY + 1e-8; y += step) {
+        const py = sy(y);
+        ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
+        if (py > 16 && py < h - 18) ctx.fillText(formatTick(y), 6, py - 4);
+      }
+
+      ctx.strokeStyle = faint ? "rgba(255,255,255,.24)" : "rgba(255,255,255,.38)";
+      ctx.lineWidth = 1.5;
+      if (minX < 0 && maxX > 0) {
+        ctx.beginPath(); ctx.moveTo(sx(0), 0); ctx.lineTo(sx(0), h); ctx.stroke();
+      }
+      if (minY < 0 && maxY > 0) {
+        ctx.beginPath(); ctx.moveTo(0, sy(0)); ctx.lineTo(w, sy(0)); ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,.86)";
+      ctx.font = "13px ui-sans-serif, system-ui";
+      ctx.fillText(xLabel, w - 28, h - 10);
+      ctx.save();
+      ctx.translate(13, 28);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function niceStep(raw) {
+      const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+      const n = raw / pow;
+      if (n < 1.5) return pow;
+      if (n < 3) return 2 * pow;
+      if (n < 7) return 5 * pow;
+      return 10 * pow;
+    }
+
+    function drawBefore() {
+      const canvas = $("beforeCanvas");
+      const {ctx, w, h} = prepareCanvas(canvas);
+      const p = getParams();
+      const yMax = estimateYMax(p);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(7,9,14,.92)";
+      ctx.fillRect(0, 0, w, h);
+
+      const allX = [0, ...state.cutsX, yMax];
+      const allY = [0, ...state.cutsY, yMax];
+      for (let i = 0; i < allX.length - 1; i++) {
+        for (let j = 0; j < allY.length - 1; j++) {
+          const x0 = allX[i] / yMax * w;
+          const x1 = allX[i+1] / yMax * w;
+          const y0 = h - allY[j+1] / yMax * h;
+          const y1 = h - allY[j] / yMax * h;
+          ctx.fillStyle = niceColor(i, j);
+          ctx.fillRect(x0, y0, x1-x0, y1-y0);
+        }
+      }
+
+      drawAxes(ctx, w, h, 0, yMax, 0, yMax, {faint: true, xLabel: "y₁", yLabel: "y₂"});
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,.88)";
+      ctx.lineWidth = 1.35;
+      for (const c of state.cutsX) {
+        const x = c / yMax * w;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (const c of state.cutsY) {
+        const y = h - c / yMax * h;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      ctx.restore();
+
+    }
+
+    function drawAfter() {
+      const canvas = $("afterCanvas");
+      const {ctx, w, h} = prepareCanvas(canvas);
+      const p = getParams();
+      const R = p.radius;
+      const yMax = estimateYMax(p);
+
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = "rgba(7,9,14,.92)";
+      ctx.fillRect(0,0,w,h);
+
+      const dpr = window.devicePixelRatio || 1;
+      const imgW = canvas.width;
+      const imgH = canvas.height;
+      const img = ctx.createImageData(imgW, imgH);
+      let bothActive = 0, total = 0, inactive = 0;
+
+      function cellAt(px, py) {
+        // px, py are CSS-pixel coordinates because all vector drawing uses CSS coordinates.
+        const x = (px / w) * (2*R) - R;
+        const y = R - (py / h) * (2*R);
+        const g = reluMap(x, y, p.A, p.b);
+        const ix = intervalIndex(g[0], state.cutsX);
+        const iy = intervalIndex(g[1], state.cutsY);
+        return {ix, iy, active: g[2] && g[3], oneInactive: !(g[2] && g[3])};
+      }
+
+      const colorCache = new Map();
+      function rgbFor(ix, iy) {
+        const key = ix + "," + iy;
+        if (colorCache.has(key)) return colorCache.get(key);
+        const hue = (ix * 47 + iy * 83 + 220) % 360;
+        const sat = 0.50 + (((ix + iy) % 5) * 0.045);
+        const light = 0.34 + (((ix * 3 + iy * 5) % 7) * 0.025);
+        const rgb = hslToRgb(hue / 360, sat, light);
+        colorCache.set(key, rgb);
+        return rgb;
+      }
+
+      for (let py = 0; py < imgH; py++) {
+        for (let px = 0; px < imgW; px++) {
+          const cssPx = px / dpr;
+          const cssPy = py / dpr;
+          const c = cellAt(cssPx, cssPy);
+          const [r,g,b] = rgbFor(c.ix, c.iy);
+          const idx = (py * imgW + px) * 4;
+          img.data[idx] = r;
+          img.data[idx+1] = g;
+          img.data[idx+2] = b;
+          img.data[idx+3] = 178;
+          if (px % Math.max(1, Math.round(4 * dpr)) === 0 && py % Math.max(1, Math.round(4 * dpr)) === 0) {
+            total++;
+            if (c.active) bothActive++; else inactive++;
+          }
+        }
+      }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.putImageData(img, 0, 0);
+      ctx.restore();
+
+      if (p.showGrid) drawAxes(ctx, w, h, -R, R, -R, R, {faint: true, xLabel: "x₁", yLabel: "x₂"});
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,.82)";
+      ctx.lineWidth = 1.1;
+      const step = 3;
+      for (let py = step; py < h-step; py += step) {
+        for (let px = step; px < w-step; px += step) {
+          const c = cellAt(px, py);
+          const r = cellAt(px + step, py);
+          const d = cellAt(px, py + step);
+          if (c.ix !== r.ix || c.iy !== r.iy || c.ix !== d.ix || c.iy !== d.iy) {
+            ctx.fillStyle = "rgba(255,255,255,.62)";
+            ctx.fillRect(px, py, 1.2, 1.2);
+          }
+        }
+      }
+      ctx.restore();
+
+      drawReluActivationLines(ctx, w, h, p);
+
+      $("activeFrac").textContent = Math.round(100 * bothActive / Math.max(1,total)) + "%";
+      $("inactiveFrac").textContent = Math.round(100 * inactive / Math.max(1,total)) + "%";
+    }
+
+    function drawReluActivationLines(ctx, w, h, p) {
+      const R = p.radius;
+      const lines = [
+        {a: p.A[0][0], c: p.A[0][1], b: p.b[0], label:"z₁=0"},
+        {a: p.A[1][0], c: p.A[1][1], b: p.b[1], label:"z₂=0"}
+      ];
+
+      function sx(x){ return (x + R) / (2*R) * w; }
+      function sy(y){ return (R - y) / (2*R) * h; }
+
+      ctx.save();
+      ctx.setLineDash([7,5]);
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "rgba(255,201,133,.88)";
+      for (const L of lines) {
+        const pts = [];
+        if (Math.abs(L.c) > 1e-8) {
+          let y1 = (L.b - L.a * (-R)) / L.c;
+          let y2 = (L.b - L.a * ( R)) / L.c;
+          if (y1 >= -R && y1 <= R) pts.push([-R, y1]);
+          if (y2 >= -R && y2 <= R) pts.push([ R, y2]);
+        }
+        if (Math.abs(L.a) > 1e-8) {
+          let x1 = (L.b - L.c * (-R)) / L.a;
+          let x2 = (L.b - L.c * ( R)) / L.a;
+          if (x1 >= -R && x1 <= R) pts.push([x1, -R]);
+          if (x2 >= -R && x2 <= R) pts.push([x2,  R]);
+        }
+        if (pts.length >= 2) {
+          const p1 = pts[0], p2 = pts[1];
+          ctx.beginPath();
+          ctx.moveTo(sx(p1[0]), sy(p1[1]));
+          ctx.lineTo(sx(p2[0]), sy(p2[1]));
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function labelCorner(ctx, text, w, h) {
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,.38)";
+      ctx.strokeStyle = "rgba(255,255,255,.14)";
+      roundRect(ctx, 12, h-46, 158, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.82)";
+      ctx.font = "12px ui-sans-serif, system-ui";
+      ctx.fillText(text, 26, h-27);
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function hslToRgb(h, s, l) {
+      let r, g, b;
+      if (s == 0) {
+        r = g = b = l;
+      } else {
+        const hue2rgb = function hue2rgb(p, q, t) {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1/6) return p + (q - p) * 6 * t;
+          if (t < 1/2) return q;
+          if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+          return p;
+        };
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const pp = 2 * l - q;
+        r = hue2rgb(pp, q, h + 1/3);
+        g = hue2rgb(pp, q, h);
+        b = hue2rgb(pp, q, h - 1/3);
+      }
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    function drawAll() {
+      const p = getParams();
+      $("lambdaVal").textContent = p.lambda.toFixed(2);
+      $("seedVal").textContent = p.seed;
+      $("radiusVal").textContent = p.radius.toFixed(1);
+      $("featureScaleVal").textContent = p.featureScale.toFixed(2) + "×";
+      $("aStdVal").textContent = p.aStd.toFixed(2);
+      $("bScaleVal").textContent = p.bScale.toFixed(2);
+      $("minActiveVal").textContent = Math.round(p.minActive * 100) + "%";
+      $("maxActiveVal").textContent = Math.round(p.maxActive * 100) + "%";
+      $("cutCount").textContent = state.cutsX.length + state.cutsY.length;
+      $("cellCount").textContent = (state.cutsX.length + 1) * (state.cutsY.length + 1);
+      drawBefore();
+      drawAfter();
+
+    }
+
+    function randomizeAB() {
+      // Gaussian parameters with a readable filter.
+      // A_ij ~ N(0, aStd^2). Bias b_i is Gaussian with scale bScale * ||A_i|| * R.
+      // The filter keeps the active area inside a user-selected range so the graph is not cut off/collapsed.
+      state.gaussianClickCount += 1;
+      state.activeTargetIndex = (state.activeTargetIndex + 1) % 4;
+
+      const p = getParams();
+      const R = p.radius;
+      const minFrac = p.minActive;
+      const maxFrac = p.maxActive;
+
+      const targets = [
+        {name: "top-left",     sx: -1, sy:  1},
+        {name: "top-right",    sx:  1, sy:  1},
+        {name: "bottom-right", sx:  1, sy: -1},
+        {name: "bottom-left",  sx: -1, sy: -1}
+      ];
+      const target = targets[state.activeTargetIndex];
+
+      let best = null;
+      let bestScore = Infinity;
+
+      for (let attempt = 0; attempt < 1200; attempt++) {
+        const seed = (freshRandomSeed() + state.gaussianClickCount * 7919 + attempt * 104729) >>> 0;
+        const rng = mulberry32(seed);
+
+        const A = [
+          [normal(rng) * p.aStd, normal(rng) * p.aStd],
+          [normal(rng) * p.aStd, normal(rng) * p.aStd]
+        ];
+
+        const rowNorm1 = Math.max(0.25, Math.hypot(A[0][0], A[0][1]));
+        const rowNorm2 = Math.max(0.25, Math.hypot(A[1][0], A[1][1]));
+
+        const b = [
+          normal(rng) * p.bScale * rowNorm1 * R,
+          normal(rng) * p.bScale * rowNorm2 * R
+        ];
+
+        const summary = activeCentroidFor(A, b, R);
+
+        const fracPenalty =
+          summary.frac < minFrac ? (minFrac - summary.frac) * 30 :
+          summary.frac > maxFrac ? (summary.frac - maxFrac) * 30 :
+          0;
+
+        const desiredX = target.sx * 0.55 * R;
+        const desiredY = target.sy * 0.55 * R;
+        const locationScore = Math.hypot(summary.cx - desiredX, summary.cy - desiredY) / R;
+        const score = locationScore + fracPenalty;
+
+        if (score < bestScore) {
+          bestScore = score;
+          best = {A, b, summary};
+        }
+
+        const inTargetQuadrant =
+          summary.frac >= minFrac &&
+          summary.frac <= maxFrac &&
+          Math.sign(summary.cx || target.sx) === target.sx &&
+          Math.sign(summary.cy || target.sy) === target.sy &&
+          Math.hypot(summary.cx - desiredX, summary.cy - desiredY) < 0.95 * R;
+
+        if (inTargetQuadrant) {
+          best = {A, b, summary};
+          break;
+        }
+      }
+
+      $("a11").value = best.A[0][0].toFixed(2);
+      $("a12").value = best.A[0][1].toFixed(2);
+      $("a21").value = best.A[1][0].toFixed(2);
+      $("a22").value = best.A[1][1].toFixed(2);
+      $("b1").value = best.b[0].toFixed(2);
+      $("b2").value = best.b[1].toFixed(2);
+
+      state.lastActiveCentroid = {cx: best.summary.cx, cy: best.summary.cy};
+      sampleCuts();
+    }
+
+    ["lambda", "seed", "radius", "featureScale", "showGrid", "aStd", "bScale", "minActive", "maxActive", "a11", "a12", "a21", "a22", "b1", "b2"].forEach(id => {
+      $(id).addEventListener("input", () => {
+        if (id === "lambda" || id === "seed" || id === "radius" || id === "featureScale") sampleCuts();
+        else drawAll();
+      });
+      $(id).addEventListener("change", () => {
+        if (id === "lambda" || id === "seed" || id === "radius" || id === "featureScale") sampleCuts();
+        else drawAll();
+      });
+    });
+
+    function flashAndBlurButton(button) {
+      button.classList.remove("just-clicked");
+      void button.offsetWidth;
+      button.classList.add("just-clicked");
+      setTimeout(() => button.classList.remove("just-clicked"), 260);
+      button.blur();
+      setTimeout(() => button.blur(), 0);
+      setTimeout(() => button.blur(), 120);
+    }
+
+    $("randomize").addEventListener("click", (event) => {
+      randomizeAB();
+      flashAndBlurButton(event.currentTarget);
+    });
+
+    $("resample").addEventListener("click", (event) => {
+      $("seed").value = parseInt($("seed").value || "1", 10) + 1;
+      sampleCuts();
+      flashAndBlurButton(event.currentTarget);
+    });
+
+    window.addEventListener("resize", drawAll);
+    sampleCuts();
+  </script>
+</body>
+</html>
